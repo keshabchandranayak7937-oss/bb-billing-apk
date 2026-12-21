@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Company Expenses - Blank Template</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 12px; background: #f1f5f9; color: #0f172a; }
+    .card { max-width: 860px; margin: auto; background: #fff; border-radius: 12px; padding: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    .header { background: #9a3412; color: #fff; padding: 14px; border-radius: 10px; margin-bottom: 12px; }
+    .header h1 { margin: 0 0 4px; font-size: 20px; }
+    .header p { margin: 2px 0; font-size: 13px; }
+    [contenteditable="true"] { border-bottom: 1px dashed rgba(255,255,255,0.45); padding-right: 4px; }
+    label { display: block; font-size: 12px; font-weight: bold; margin-top: 10px; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; box-sizing: border-box; font-family: Arial, sans-serif; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .panel { margin-top: 12px; padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
+    .panel h3 { margin: 0 0 8px; font-size: 15px; }
+    button { margin-top: 8px; width: 100%; padding: 10px; border: none; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; }
+    .btn-add { background: #c2410c; color: #fff; }
+    .btn-save { background: #0f172a; color: #fff; }
+    .btn-print { background: #0f766e; color: #fff; }
+    .btn-clear { background: #e2e8f0; color: #0f172a; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-cloud { background: #0284c7; color: #fff; }
+    .alert-box { display: none; margin: 10px 0; background: #fef3c7; border: 1px solid #f59e0b; color: #78350f; padding: 10px 12px; border-radius: 8px; font-size: 13px; }
+    .draft-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; padding: 8px 10px; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 8px; font-size: 12px; }
+    .draft-actions { display: flex; gap: 6px; }
+    .draft-actions button { margin: 0; padding: 6px 10px; width: auto; font-size: 12px; }
+    .hint { font-size: 12px; color: #475569; margin-top: 6px; }
+    .table-wrap { overflow-x: auto; margin-top: 10px; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 8px 6px; text-align: left; vertical-align: top; }
+    th { white-space: nowrap; background: #f1f5f9; }
+    .nowrap { white-space: nowrap; }
+    .act-btns { display: flex; gap: 4px; }
+    .act-btns button { margin: 0; padding: 5px 8px; width: auto; font-size: 12px; }
+    #lockScreen { max-width: 420px; margin: 40px auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); display: none; }
+    @media (max-width: 640px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } .card { padding: 12px; } }
+    @media print { .no-print, #lockScreen { display: none !important; } body { background: #fff; margin: 0; } .card { box-shadow: none; } table { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div id="lockScreen">
+    <h2 style="margin:0 0 6px; color:#9a3412;">Expenses Lock</h2>
+    <input id="pinInput" type="password" inputmode="numeric" maxlength="8" placeholder="Enter PIN" />
+    <button type="button" class="btn-add" onclick="submitPin()">Unlock</button>
+  </div>
+
+  <div class="card" id="appCard">
+    <div class="header">
+      <div style="font-size:11px;opacity:0.9;">FILE: Final Expenditure.html | PREFIX: EXP_ | SCHEMA v1</div>
+      <h1 contenteditable="true" id="shopName" oninput="saveAllState()"></h1>
+      <p contenteditable="true" id="shopUdyam" oninput="saveAllState()"></p>
+      <p contenteditable="true" id="shopAddr" oninput="saveAllState()"></p>
+    </div>
+
+    <div id="backupBanner" class="alert-box no-print">
+      <span id="backupBannerText">Auto backup due!</span>
+      <button type="button" class="btn-save" onclick="runBackup('AUTO', true)">Auto Save (.json)</button>
+    </div>
+
+    <div class="no-print panel">
+      <h3>New Expense Entry</h3>
+      <div class="draft-bar">
+        <span id="draftStatus">Draft: Empty</span>
+        <div class="draft-actions">
+          <button type="button" class="btn-cloud" onclick="resumeDraft(true)">Resume Draft</button>
+          <button type="button" class="btn-clear" onclick="refreshForm()">Refresh Form</button>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div><label>Date</label><input id="expDate" type="date" oninput="saveDraft()" onchange="saveDraft()" /></div>
+        <div><label>Category</label><select id="expCat" onchange="saveDraft()"></select></div>
+        <div><label>Amount</label><input id="expAmt" type="number" step="any" value="0" oninput="saveDraft()" /></div>
+      </div>
+
+      <div class="grid-3">
+        <div><label>Payee / Vendor</label><input id="expVendor" placeholder="Optional" oninput="saveDraft()" /></div>
+        <div><label>GSTIN (Ref Only)</label><input id="expGstin" placeholder="Optional" oninput="saveDraft()" /></div>
+        <div><label>Payment Mode</label><select id="expMode" onchange="saveDraft()"><option value="Cash">Cash</option><option value="UPI">UPI</option><option value="Bank">Bank</option></select></div>
+      </div>
+
+      <label>Details / Remarks (Optional)</label>
+      <input id="expNote" placeholder="Optional note" oninput="saveDraft()" />
+
+      <button type="button" class="btn-add" onclick="saveExpense()">Save Expense</button>
+      <div class="grid-2">
+        <button type="button" class="btn-clear" onclick="refreshForm()">Refresh / Reset Form</button>
+        <button type="button" class="btn-print" onclick="window.print()">Print / Save PDF</button>
+      </div>
+
+      <div class="grid-2" style="margin-top:10px;">
+        <input id="newCatInput" placeholder="Add custom category" />
+        <button type="button" class="btn-clear" style="margin-top:0;" onclick="addCategory()">+ Add Category</button>
+      </div>
+    </div>
+
+    <div class="no-print panel">
+      <h3>Expenses Register</h3>
+      
