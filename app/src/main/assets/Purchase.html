@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Purchase Voucher - Blank Template</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 12px; background: #f1f5f9; color: #0f172a; }
+    .card { max-width: 860px; margin: auto; background: #fff; border-radius: 12px; padding: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    .header { background: #1e3a8a; color: #fff; padding: 14px; border-radius: 10px; margin-bottom: 12px; }
+    .header h1 { margin: 0 0 4px; font-size: 20px; }
+    .header p { margin: 2px 0; font-size: 13px; }
+    [contenteditable="true"] { border-bottom: 1px dashed rgba(255,255,255,0.45); padding-right: 4px; }
+    label { display: block; font-size: 12px; font-weight: bold; margin-top: 10px; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; box-sizing: border-box; font-family: Arial, sans-serif; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 8px; }
+    .panel { margin-top: 12px; padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
+    .panel h3 { margin: 0 0 8px; font-size: 15px; }
+    button { margin-top: 8px; width: 100%; padding: 10px; border: none; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; }
+    .btn-add { background: #1d4ed8; color: #fff; }
+    .btn-save { background: #0f172a; color: #fff; }
+    .btn-print { background: #0f766e; color: #fff; }
+    .btn-clear { background: #e2e8f0; color: #0f172a; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-cloud { background: #0284c7; color: #fff; }
+    .alert-box { display: none; margin: 10px 0; background: #fef3c7; border: 1px solid #f59e0b; color: #78350f; padding: 10px 12px; border-radius: 8px; font-size: 13px; }
+    .draft-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; padding: 8px 10px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; font-size: 12px; }
+    .draft-actions { display: flex; gap: 6px; }
+    .draft-actions button { margin: 0; padding: 6px 10px; width: auto; font-size: 12px; }
+    .hint { font-size: 12px; color: #475569; margin-top: 6px; }
+    .table-wrap { overflow-x: auto; margin-top: 10px; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 8px 6px; text-align: left; vertical-align: top; }
+    th { white-space: nowrap; background: #f1f5f9; }
+    .nowrap { white-space: nowrap; }
+    .act-btns { display: flex; gap: 4px; }
+    .act-btns button { margin: 0; padding: 5px 8px; width: auto; font-size: 12px; }
+    #lockScreen { max-width: 420px; margin: 40px auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); display: none; }
+    @media (max-width: 640px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } .card { padding: 12px; } }
+    @media print { .no-print, #lockScreen { display: none !important; } body { background: #fff; margin: 0; } .card { box-shadow: none; } table { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div id="lockScreen">
+    <h2 style="margin:0 0 6px; color:#1e3a8a;">Purchase Lock</h2>
+    <input id="pinInput" type="password" inputmode="numeric" maxlength="8" placeholder="Enter PIN" />
+    <button type="button" class="btn-add" onclick="submitPin()">Unlock</button>
+  </div>
+
+  <div class="card" id="appCard">
+    <div class="header">
+      <div style="font-size:11px;opacity:0.9;">FILE: Purchase.html | PREFIX: PUR_ | SCHEMA v1</div>
+      <h1 contenteditable="true" id="shopName" oninput="saveAllState()"></h1>
+      <p contenteditable="true" id="shopUdyam" oninput="saveAllState()"></p>
+      <p contenteditable="true" id="shopAddr" oninput="saveAllState()"></p>
+      <div style="font-size:12px;opacity:0.95;margin-top:4px;">Non-GST Purchase Voucher (Optional Supplier GSTIN Reference)</div>
+    </div>
+
+    <div id="backupBanner" class="alert-box no-print">
+      <span id="backupBannerText">Auto backup due!</span>
+      <button type="button" class="btn-save" onclick="runBackup('AUTO', true)">Auto Save (.json)</button>
+    </div>
+
+    <div class="no-print panel">
+      <h3>New Purchase Voucher</h3>
+      <div class="draft-bar">
+        <span id="draftStatus">Draft: Empty</span>
+        <div class="draft-actions">
+          <button type="button" class="btn-cloud" onclick="resumeDraft(true)">Resume Draft</button>
+          <button type="button" class="btn-clear" onclick="refreshForm()">Refresh Form</button>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div><label>Voucher / Bill No.</label><input id="purNo" placeholder="Optional" oninput="saveDraft()" /></div>
+        <div><label>Date</label><input id="purDate" type="date" oninput="saveDraft()" onchange="saveDraft()" /></div>
+        <div><label>Payment Status</label><select id="purStatus" onchange="saveDraft()"><option value="Paid">Paid</option><option value="Partial">Partial</option><option value="Due">Due</option></select></div>
+      </div>
+
+      <div class="grid-3">
+        <div><label>Supplier Name</label><input id="suppName" placeholder="Supplier / Factory" oninput="saveDraft()" /></div>
+        <div><label>Phone (Optional)</label><input id="suppPhone" placeholder="Optional" oninput="saveDraft()" /></div>
+        <div><label>GSTIN (Ref Only)</label><input id="suppGstin" placeholder="Optional" oninput="saveDraft()" /></div>
+      </div>
+
+      <div class="grid-4">
+        <div><label>Item Name</label><input id="itemName" placeholder="Item / Material" /></div>
+        <div><label>Unit</label><select id="itemUnit"><option value="Bundle">Bundle</option><option value="Pcs">Pcs</option><option value="Kg">Kg</option><option value="Bag">Bag</option></select></div>
+        <div><label>Qty</label><input id="itemQty" type="number" step="any" value="1" /></div>
+        <div><label>Rate</label><input id="itemRate" type="number" step="any" value="0" /></div>
+      </div>
+      <button type="button" class="btn-add" onclick="addItem()">+ Add Item</button>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Item</th><th>Unit</th><th>Qty</th><th>Rate</th><th>Amount</th><th class="no-print">Remove</th></tr></thead>
+          <tbody id="itemBody"></tbody>
+        </table>
+      </div>
+
+      <div class="grid-3">
+        <div><label>Transport / Bhada</label><input id="purBhada" type="number" step="any" value="0" oninput="calcTotal(); saveDraft();" /></div>
+        <div><label>Discount</label><input id="purDisc" type="number" step="any" value="0" oninput="calcTotal(); saveDraft();" /></div>
+        <div><label>Paid Amount</label><input id="purPaid" type="number" step="any" value="0" oninput="calcTotal(); saveDraft();" /></div>
+      </div>
+
+      <label>Remarks (Optional)</label>
+      <input id="purNote" placeholder="Optional note" oninput="saveDraft()" />
+      <div class="hint" id="voucherTotals">Subtotal: 0.00 | Grand Total: 0.00 | Balance Due: 0.00</div>
+
+      <button type="button" class="btn-save" onclick="saveVoucher()">Save Voucher</button>
+      <div class="grid-2">
+        <button type="button" class="btn-clear" onclick="refreshForm()">Refresh / Reset Form</button>
+        <button type="button" class="btn-print" onclick="window.print()">Print / Save PDF</button>
+      </div>
+    </div>
+
+    <div class="no-print panel">
+      <h3>Purchase Ledger</h3>
+      <div class="grid-3">
+        <input id="filterMonth" type="month" onchange="renderLedger()" />
+        <input id="filterText" placeholder="Search supplier / bill / GSTIN" oninput="renderLedger()" />
+        <button type="button" class="btn-save" style="margin-top:0;" onclick="exportCSV()">Export CSV</button>
+      </div>
+      <div class="hint" id="ledgerSummary">Vouchers: 0 | Total Purchase: 0.00 | Balance Due: 0.00</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Bill &amp; Date</th><th>Supplier &amp; GSTIN</th><th>Items</th><th>Status</th><th>Total</th><th>Balance</th><th class="no-print">Actions</th></tr></thead>
+          <tbody id="ledgerBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="no-print panel">
+      <h3>Backup &amp; Security (PUR_MAN_ / PUR_AUTO_)</h3>
+      <label style="margin-top:0;">Auto Backup Schedule</label>
+      <select id="backupSchedule" onchange="saveSchedule()"><option value="off">Off</option><option value="weekly">Weekly (7 days)</option><option value="monthly">Monthly (30 days)</option></select>
+      <div class="grid-3">
+        <button type="button" class="btn-save" onclick="runBackup('MAN', false)">Manual Save (.json)</button>
+        <button type="button" class="btn-clear" onclick="document.getElementById('importFile').click()">Import .json</button>
+        <button type="button" class="btn-cloud" onclick="shareBackupFile()">Share Backup</button>
+      </div>
+      <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importBackup(event)" />
+      <div class="hint" id="lastBackupInfo">Last Backup: Never</div>
+      <div class="grid-2">
+        <button type="button" class="btn-save" onclick="enableOrSetPin()">Set / Lock PIN</button>
+        <button type="button" class="btn-danger" onclick="turnOffPin()">Turn Off PIN</button>
+      </div>
+      <label>Cloud / Drive Folder Link (Optional)</label>
+      <input id="cloudUrl" placeholder="https://drive.google.com/..." oninput="saveAllState()" />
+      <button type="button" class="btn-clear" onclick="openCloudLink()">Open Folder Link</button>
+    </div>
+  </div>
+
+  <script>
+    const NS = "blank_purchase_v1", PROFILE_KEY = "app_blank_profile_v1";
+    let activePin = "", editingId = "", items = [];
+    let state = { schemaVersion: 1, header: { name: "", udyam: "", addr: "" }, ledger: [], draft: null, schedule: "off", lastBackupAt: 0, cloudUrl: "" };
+    purDate.value = new Date().toISOString().slice(0, 10);
+
+    function stampWithTime() { const d = new Date(), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}`; }
+    function b64ToBytes(b64) { return Uint8Array.from(atob(b64), c => c.charCodeAt(0)); }
+    function bytesToB64(bytes) { return btoa(String.fromCharCode(...bytes)); }
+    async function deriveKey(pin, salt) { const enc = new TextEncoder(), base = await crypto.subtle.importKey("raw", enc.encode(pin), "PBKDF2", false, ["deriveKey"]); return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]); }
+    async function encryptPayload(obj, pin) { const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)); const key = await deriveKey(pin, salt); const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(obj))); return { enc: true, salt: bytesToB64(salt), iv: bytesToB64(iv), data: bytesToB64(new Uint8Array(ct)) }; }
+    async function decryptPayload(pkg, pin) { const key = await deriveKey(pin, b64ToBytes(pkg.salt)); const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(pkg.iv) }, key, b64ToBytes(pkg.data)); return JSON.parse(new TextDecoder().decode(pt)); }
+    async function sha256(s) { const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join(""); }
+    function getLockMeta() { try { return JSON.parse(localStorage.getItem(NS + "_lock") || "null"); } catch { return null; } }
+    async function initSecurity() { const m = getLockMeta(); if (m && m.hash) { appCard.style.display = "none"; lockScreen.style.display = "block"; } else { await loadState(""); showApp(); } }
+    async function submitPin() { const pin = pinInput.value.trim(), m = getLockMeta(); if (!pin || pin.length < 4) return alert("Min 4-digit PIN."); if (m && m.hash && (await sha256(pin)) !== m.hash) return alert("Wrong PIN!"); activePin = pin; await loadState(activePin); pinInput.value = ""; showApp(); }
+    function showApp() { lockScreen.style.display = "none"; appCard.style.display = "block"; applyProfileIfEmpty(); applyUI(); resumeDraft(false); checkBackupDue(); }
+    function applyProfileIfEmpty() {
+      try {
+        const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || "null");
+        if (!p) return;
+        if (!state.header.name && p.name) state.header.name = p.name;
+        if (!state.header.udyam && p.reg) state.header.udyam = p.reg;
+        if (!state.header.addr && (p.addr || p.phone)) state.header.addr = [p.addr, p.phone].filter(Boolean).join(" | ");
+        if (!state.cloudUrl && p.drive) state.cloudUrl = p.drive;
+      } catch {}
+    }
+    async function enableOrSetPin() { const pin = prompt("New PIN (4-8 digits):"); if (!pin || pin.trim().length < 4) return; activePin = pin.trim(); localStorage.setItem(NS + "_lock", JSON.stringify({ hash: await sha256(activePin) })); await saveAllState(); alert("PIN ON."); }
+    async function turnOffPin() { const m = getLockMeta(); if (!m || !m.hash) return; const pin = prompt("Current PIN:"); if (!pin || (await sha256(pin.trim())) !== m.hash) return alert("Wrong PIN."); localStorage.removeItem(NS + "_lock"); activePin = ""; await saveAllState(); alert("PIN OFF."); }
+    async function loadState(pin) { const raw = localStorage.getItem(NS + "_data"); if (!raw) return; try { const p = JSON.parse(raw); state = { ...state, ...(p.enc ? (pin ? await decryptPayload(p, pin) : {}) : p) }; } catch {} }
+    async function saveAllState() { state.schemaVersion = 1; state.header = { name: shopName.innerText.trim(), udyam: shopUdyam.innerText.trim(), addr: shopAddr.innerText.trim() }; state.cloudUrl = cloudUrl.value.trim(); const payload = activePin ? await encryptPayload(state, activePin) : state; localStorage.setItem(NS + "_data", JSON.stringify(payload)); }
+    function calcTotal() { const sub = items.reduce((s, x) => s + (Number(x.amount) || 0), 0), bhada = parseFloat(purBhada.value) || 0, disc = parseFloat(purDisc.value) || 0, paid = parseFloat(purPaid.value) || 0, total = Math.max(0, sub + bhada - disc), bal = Math.max(0, total - paid); voucherTotals.innerText = `Subtotal: ${sub.toFixed(2)} | Grand Total: ${total.toFixed(2)} | Balance Due: ${bal.toFixed(2)}`; return { sub, bhada, disc, paid, total, bal }; }
+    function renderItems() { itemBody.innerHTML = ""; items.forEach((it, idx) => { itemBody.innerHTML += `<tr><td>${it.name}</td><td>${it.unit}</td><td>${it.qty}</td><td>${Number(it.rate).toFixed(2)}</td><td><strong>${Number(it.amount).toFixed(2)}</strong></td><td class="no-print"><button type="button" class="btn-danger" style="margin:0;padding:5px 8px;width:auto;font-size:12px;" onclick="removeItem(${idx})">X</button></td></tr>`; }); calcTotal(); }
+    function addItem() { const name = itemName.value.trim(), qty = parseFloat(itemQty.value) || 0, rate = parseFloat(itemRate.value) || 0; if (!name || qty <= 0) return alert("Enter item name & qty."); items.push({ name, unit: itemUnit.value, qty, rate, amount: Number((qty * rate).toFixed(2)) }); itemName.value = ""; itemQty.value = "1"; itemRate.value = "0"; renderItems(); saveDraft(); }
+    function removeItem(idx) { items.splice(idx, 1); renderItems(); saveDraft(); }
+    function updateDraftLabel() { draftStatus.innerText = (state.draft && state.draft.savedAt) ? `Draft saved: ${new Date(state.draft.savedAt).toLocaleTimeString()}` : "Draft: Empty"; }
+    async function saveDraft() { const hasData = editingId || purNo.value.trim() || suppName.value.trim() || suppPhone.value.trim() || suppGstin.value.trim() || purNote.value.trim() || items.length > 0 || (parseFloat(purBhada.value)||0)>0 || (parseFloat(purDisc.value)||0)>0 || (parseFloat(purPaid.value)||0)>0; state.draft = hasData ? { editingId, purNo: purNo.value, purDate: purDate.value, purStatus: purStatus.value, suppName: suppName.value, suppPhone: suppPhone.value, suppGstin: suppGstin.value, purBhada: purBhada.value, purDisc: purDisc.value, purPaid: purPaid.value, purNote: purNote.value, items: JSON.parse(JSON.stringify(items)), savedAt: Date.now() } : null; updateDraftLabel(); await saveAllState(); }
+    function resumeDraft(showMsg) { const d = state.draft; if (!d) { if (showMsg) alert("No draft."); updateDraftLabel(); return; } editingId = d.editingId || ""; purNo.value = d.purNo || ""; purDate.value = d.purDate || new Date().toISOString().slice(0,10); purStatus.value = d.purStatus || "Paid"; suppName.value = d.suppName || ""; suppPhone.value = d.suppPhone || ""; suppGstin.value = d.suppGstin || ""; purBhada.value = d.purBhada ?? "0"; purDisc.value = d.purDisc ?? "0"; purPaid.value = d.purPaid ?? "0"; purNote.value = d.purNote || ""; items = Array.isArray(d.items) ? JSON.parse(JSON.stringify(d.items)) : []; renderItems(); updateDraftLabel(); if (showMsg) alert("Draft resumed!"); }
+    async function refreshForm() { editingId = ""; purNo.value = ""; purDate.value = new Date().toISOString().slice(0,10); purStatus.value = "Paid"; suppName.value = ""; suppPhone.value = ""; suppGstin.value = ""; itemName.value = ""; itemQty.value = "1"; itemRate.value = "0"; purBhada.value = "0"; purDisc.value = "0"; purPaid.value = "0"; purNote.value = ""; items = []; state.draft = null; renderItems(); updateDraftLabel(); await saveAllState(); }
+    async function saveVoucher() { if (!items.length) return alert("Add at least 1 item."); const t = calcTotal(); const rec = { id: editingId || ("PUR-" + Date.now()), billNo: purNo.value.trim() || ("PUR-" + String(state.ledger.length + 1).padStart(3, "0")), date: purDate.value || new Date().toISOString().slice(0,10), status: purStatus.value, supplier: suppName.value.trim() || "Supplier", phone: suppPhone.value.trim() || "-", gstin: suppGstin.value.trim().toUpperCase() || "-", note: purNote.value.trim() || "-", items: JSON.parse(JSON.stringify(items)), subtotal: t.sub, bhada: t.bhada, discount: t.disc, paid: t.paid, total: Number(t.total.toFixed(2)), balance: Number(t.bal.toFixed(2)) }; if (editingId) { const i = state.ledger.findIndex(x => x.id === editingId); if (i >= 0) state.ledger[i] = rec; } else state.ledger.unshift(rec); await refreshForm(); renderLedger(); alert("Saved!"); }
+    function editVoucher(id) { const r = state.ledger.find(x => x.id === id); if (!r) return; editingId = r.id; purNo.value = r.billNo; purDate.value = r.date; purStatus.value = r.status; suppName.value = r.supplier; suppPhone.value = r.phone === "-" ? "" : r.phone; suppGstin.value = r.gstin === "-" ? "" : r.gstin; purBhada.value = r.bhada || 0; purDisc.value = r.discount || 0; purPaid.value = r.paid || 0; purNote.value = r.note === "-" ? "" : r.note; items = JSON.parse(JSON.stringify(r.items || [])); renderItems(); saveDraft(); scrollTo({ top: 0, behavior: "smooth" }); }
+    async function deleteVoucher(id) { if (!confirm("Delete?")) return; state.ledger = state.ledger.filter(x => x.id !== id); await saveAllState(); renderLedger(); }
+    function renderLedger() { const m = filterMonth.value, q = (filterText.value || "").toLowerCase().trim(); const rows = (state.ledger || []).filter(r => (!m || String(r.date||"").startsWith(m)) && (!q || (r.billNo+" "+r.supplier+" "+r.gstin+" "+r.note).toLowerCase().includes(q))); ledgerBody.innerHTML = ""; let sum = 0, bal = 0; rows.forEach(r => { sum += Number(r.total||0); bal += Number(r.balance||0); const itxt = (r.items||[]).map(x => `${x.name} (${x.qty} ${x.unit})`).join(", "); ledgerBody.innerHTML += `<tr><td class="nowrap"><strong>${r.billNo}</st
