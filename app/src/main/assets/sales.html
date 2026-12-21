@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sales Memo - Blank Template</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 12px; background: #f1f5f9; color: #0f172a; }
+    .card { max-width: 860px; margin: auto; background: #fff; border-radius: 12px; padding: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    .header { background: #0f766e; color: #fff; padding: 14px; border-radius: 10px; margin-bottom: 12px; }
+    .header h1 { margin: 0 0 4px; font-size: 20px; }
+    .header p { margin: 2px 0; font-size: 13px; }
+    [contenteditable="true"] { border-bottom: 1px dashed rgba(255,255,255,0.45); padding-right: 4px; }
+    label { display: block; font-size: 12px; font-weight: bold; margin-top: 10px; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; box-sizing: border-box; font-family: Arial, sans-serif; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 8px; }
+    .panel { margin-top: 12px; padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
+    .panel h3 { margin: 0 0 8px; font-size: 15px; }
+    button { margin-top: 8px; width: 100%; padding: 10px; border: none; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; }
+    .btn-add { background: #0f766e; color: #fff; }
+    .btn-save { background: #0f172a; color: #fff; }
+    .btn-print { background: #1d4ed8; color: #fff; }
+    .btn-clear { background: #e2e8f0; color: #0f172a; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-cloud { background: #0284c7; color: #fff; }
+    .alert-box { display: none; margin: 10px 0; background: #fef3c7; border: 1px solid #f59e0b; color: #78350f; padding: 10px 12px; border-radius: 8px; font-size: 13px; }
+    .draft-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; padding: 8px 10px; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; font-size: 12px; }
+    .draft-actions { display: flex; gap: 6px; }
+    .draft-actions button { margin: 0; padding: 6px 10px; width: auto; font-size: 12px; }
+    .hint { font-size: 12px; color: #475569; margin-top: 6px; }
+    .table-wrap { overflow-x: auto; margin-top: 10px; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 8px 6px; text-align: left; vertical-align: top; }
+    th { white-space: nowrap; background: #f1f5f9; }
+    .nowrap { white-space: nowrap; }
+    .act-btns { display: flex; gap: 4px; }
+    .act-btns button { margin: 0; padding: 5px 8px; width: auto; font-size: 12px; }
+    #lockScreen { max-width: 420px; margin: 40px auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); display: none; }
+    @media (max-width: 640px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } .card { padding: 12px; } }
+    @media print { .no-print, #lockScreen { display: none !important; } body { background: #fff; margin: 0; } .card { box-shadow: none; } table { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div id="lockScreen">
+    <h2 style="margin:0 0 6px; color:#0f766e;">Sales Lock</h2>
+    <input id="pinInput" type="password" inputmode="numeric" maxlength="8" placeholder="Enter PIN" />
+    <button type="button" class="btn-add" onclick="submitPin()">Unlock</button>
+  </div>
+
+  <div class="card" id="appCard">
+    <div class="header">
+      <div style="font-size:11px;opacity:0.9;">FILE: Sales.html | PREFIX: SAL_ | SCHEMA v1</div>
+      <h1 contenteditable="true" id="shopName" data-placeholder="Enter Business Name" oninput="saveAllState()"></h1>
+      <p contenteditable="true" id="shopUdyam" data-placeholder="Registration / Udyam / GSTIN Ref (Optional)" oninput="saveAllState()"></p>
+      <p contenteditable="true" id="shopAddr" data-placeholder="Address / Phone (Optional)" oninput="saveAllState()"></p>
+      <div style="font-size:12px;opacity:0.95;margin-top:4px;">Non-GST Sales Memo (Optional Customer GSTIN Reference)</div>
+    </div>
+
+    <div id="backupBanner" class="alert-box no-print">
+      <span id="backupBannerText">Auto backup due!</span>
+      <button type="button" class="btn-save" onclick="runBackup('AUTO', true)">Auto Save (.json)</button>
+    </div>
+
+    <div class="no-print panel">
+      <h3>New Sales Bill</h3>
+      <div class="draft-bar">
+        <span id="draftStatus">Draft: Empty</span>
+        <div class="draft-actions">
+          <button type="button" class="btn-cloud" onclick="resumeDraft(true)">Resume Draft</button>
+          <button type="button" class="btn-clear" onclick="refreshForm()">Refresh Form</button>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div><label>Bill / Memo No.</label><input id="salNo" placeholder="Optional" oninput="saveDraft()" /></div>
+        <div><label>Date</label><input id="salDate" type="date" oninput="saveDraft()" onchange="saveDraft()" /></div>
+        <div><label>Payment Status</label><select id="salStatus" onchange="saveDraft()"><option value="Paid">Paid</option><option value="Partial">Partial</option><option value="Due">Due</option></select></div>
+      </div>
+
+      <div class="grid-3">
+        <div><label>Customer Name</label><input id="custName" placeholder="Customer / Party Name" oninput="saveDraft()" /></div>
+        <div><label>Phone (Optional)</label><input id="custPhone" placeholder="Optional" oninput="saveDraft()" /></div>
+        <div><label>GSTIN (Ref Only)</label><input id="custGstin" placeholder="Optional" oninput="saveDraft()" /></div>
+      </div>
+
+      <div class="grid-4">
+        <div><label>Item Name</label><input id="itemName" placeholder="Item / Product" /></div>
+        <div><label>Unit</label><select id="itemUnit"><option value="Bundle">Bundle</option><option value="Pcs">Pcs</option><option value="Kg">Kg</option><option value="Bag">Bag</option></select></div>
+        <div><label>Qty</label><input id="itemQty" type="number" step="any" value="1" /></div>
+        <div><label>Rate</label><input id="itemRate" type="number" step="any" value="0" /></div>
+      </div>
+      <button type="button" class="btn-add" onclick="addItem()">+ Add Item</button>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Item</th><th>Unit</th><th>Qty</th><th>Rate</th><th>Amount</th><th class="no-print">Remove</th></tr></thead>
+          <tbody id="itemBody"></tbody>
+        </table>
+      </div>
+
+      <div class="grid-3">
+        <div><label>Delivery / Bhada</label><input id="salBhada" type="number" step="any" value="0" oninput="calcTotal(); saveDraft();" /></div>
+        <div><label>Discount</label><input id="salDisc" type="number" step="any" value="0" oninput="calcTotal(); saveDraft();" /></div>
+        <div><label>Received Amount</label><input id="salPaid" type="number" step="any" value="0" oninput="calcTotal(); saveDraft();" /></div>
+      </div>
+
+      <label>Remarks (Optional)</label>
+      <input id="salNote" placeholder="Optional note" oninput="saveDraft()" />
+      <div class="hint" id="billTotals">Subtotal: 0.00 | Grand Total: 0.00 | Balance Due: 0.00</div>
+
+      <button type="button" class="btn-save" onclick="saveBill()">Save Bill</button>
+      <div class="grid-2">
+        <button type="button" class="btn-clear" onclick="refreshForm()">Refresh / Reset Form</button>
+        <button type="button" class="btn-print" onclick="window.print()">Print / Save PDF</button>
+      </div>
+    </div>
+
+    <div class="no-print panel">
+      <h3>Sales Ledger</h3>
+      <div class="grid-3">
+        <input id="filterMonth" type="month" onchange="renderLedger()" />
+        <input id="filterText" placeholder="Search customer / bill / GSTIN" oninput="renderLedger()" />
+        <button type="button" class="btn-save" style="margin-top:0;" onclick="exportCSV()">Export CSV</button>
+      </div>
+      <div class="hint" id="ledgerSummary">Bills: 
+        
