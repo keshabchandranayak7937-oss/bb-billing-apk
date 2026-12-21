@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Billing Suite - Setup &amp; Home</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 14px; background: #0f172a; color: #fff; }
+    .wrap { max-width: 560px; margin: auto; }
+    .box { background: #1e293b; padding: 16px; border-radius: 14px; margin-bottom: 12px; }
+    h1 { margin: 0 0 4px; font-size: 20px; }
+    p { margin: 4px 0 0; font-size: 13px; color: #cbd5e1; }
+    label { display: block; font-size: 12px; font-weight: bold; margin-top: 10px; margin-bottom: 4px; color: #e2e8f0; }
+    input { width: 100%; padding: 10px; border: 1px solid #475569; border-radius: 8px; font-size: 14px; box-sizing: border-box; background: #0f172a; color: #fff; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    button { margin-top: 10px; width: 100%; padding: 12px; border: none; border-radius: 10px; font-size: 14px; font-weight: bold; cursor: pointer; }
+    .btn-save { background: #0f766e; color: #fff; }
+    .btn-clear { background: #334155; color: #fff; }
+    .btn-warn { background: #991b1b; color: #fff; }
+    .nav { display: block; text-decoration: none; color: #fff; font-weight: bold; padding: 13px; border-radius: 12px; margin-top: 10px; text-align: center; }
+    .sal { background: #0f766e; }
+    .pur { background: #1d4ed8; }
+    .ord { background: #4338ca; }
+    .exp { background: #9a3412; }
+    .hub { background: #334155; }
+    .badge { display: inline-block; margin-top: 8px; padding: 4px 8px; border-radius: 999px; font-size: 11px; background: #334155; color: #e2e8f0; }
+    @media (max-width: 540px) { .grid-2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="box">
+      <h1 id="titleDisp">Billing Suite (Blank Template)</h1>
+      <p id="subDisp">First-time setup pending • Offline Ready</p>
+      <span class="badge" id="statusBadge">Schema v1 • Blank Mode</span>
+    </div>
+
+    <div class="box">
+      <h2 style="margin:0 0 6px;font-size:16px;">Customer Business Profile (Optional / Editable)</h2>
+      <label>Business Name</label>
+      <input id="bizName" placeholder="Enter Business Name" />
+      <div class="grid-2">
+        <div>
+          <label>Registration / Udyam / GSTIN Ref</label>
+          <input id="bizReg" placeholder="Optional" />
+        </div>
+        <div>
+          <label>Phone</label>
+          <input id="bizPhone" placeholder="Optional" />
+        </div>
+      </div>
+      <label>Address</label>
+      <input id="bizAddr" placeholder="Village / Town, District, State" />
+      <label>Google Drive Root Folder Link (Optional)</label>
+      <input id="bizDrive" placeholder="https://drive.google.com/..." />
+      <button type="button" class="btn-save" onclick="saveProfile()">Save Profile for All Modules</button>
+      <div class="grid-2">
+        <button type="button" class="btn-clear" onclick="clearProfile()">Clear Profile</button>
+        <button type="button" class="btn-warn" onclick="resetSetupFlag()">Reset Setup Flag</button>
+      </div>
+    </div>
+
+    <div class="box">
+      <h2 style="margin:0 0 4px;font-size:16px;">Modules</h2>
+      <a class="nav sal" href="sales.html">Sales Memo</a>
+      <a class="nav pur" href="Purchase.html">Purchase Voucher</a>
+      <a class="nav ord" href="Orders.html">Order Despatch</a>
+      <a class="nav exp" href="Final Expenditure.html">Company Expenses</a>
+      <a class="nav hub" href="Backup.html">Backup &amp; Summary Hub</a>
+    </div>
+  </div>
+
+  <script>
+    const PROFILE_KEY = "app_blank_profile_v1";
+    function loadProfile() {
+      let p = { name: "", reg: "", phone: "", addr: "", drive: "", setupDone: false, schemaVersion: 1 };
+      try { p = { ...p, ...JSON.parse(localStorage.getItem(PROFILE_KEY) || "{}") }; } catch {}
+      bizName.value = p.name || ""; bizReg.value = p.reg || ""; bizPhone.value = p.phone || "";
+      bizAddr.value = p.addr || ""; bizDrive.value = p.drive || "";
+      titleDisp.innerText = p.name ? p.name : "Billing Suite (Blank Template)";
+      subDisp.innerText = [p.reg, p.addr, p.phone].filter(Boolean).join(" | ") || "First-time setup pending • Offline Ready";
+      statusBadge.innerText = p.setupDone ? "Profile Saved • Schema v1" : "Schema v1 • Blank Mode";
+    }
+    function saveProfile() {
+      const p = {
+        schemaVersion: 1,
+        setupDone: true,
+        name: bizName.value.trim(),
+        reg: bizReg.value.trim(),
+        phone: bizPhone.value.trim(),
+        addr: bizAddr.value.trim(),
+        drive: bizDrive.value.trim(),
+        updatedAt: Date.now()
+      };
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
+      loadProfile();
+      alert("Profile saved! Open any module to apply or review.");
+    }
+    function clearProfile() {
+      if (!confirm("Clear saved profile fields?")) return;
+      localStorage.removeItem(PROFILE_KEY);
+      loadProfile();
+    }
+    function resetSetupFlag() {
+      let p = {};
+      try { p = JSON.parse(localStorage.getItem(PROFILE_KEY) || "{}"); } catch {}
+      p.setupDone = false;
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
+      loadProfile();
+    }
+    loadProfile();
+  </script>
+</body>
+</html>
