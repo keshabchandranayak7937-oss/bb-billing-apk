@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orders - Blank Template</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 12px; background: #f1f5f9; color: #0f172a; }
+    .card { max-width: 860px; margin: auto; background: #fff; border-radius: 12px; padding: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    .header { background: #312e81; color: #fff; padding: 14px; border-radius: 10px; margin-bottom: 12px; }
+    .header h1 { margin: 0 0 4px; font-size: 20px; }
+    .header p { margin: 2px 0; font-size: 13px; }
+    [contenteditable="true"] { border-bottom: 1px dashed rgba(255,255,255,0.45); padding-right: 4px; }
+    label { display: block; font-size: 12px; font-weight: bold; margin-top: 10px; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; box-sizing: border-box; font-family: Arial, sans-serif; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .panel { margin-top: 12px; padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
+    .panel h3 { margin: 0 0 8px; font-size: 15px; }
+    button { margin-top: 8px; width: 100%; padding: 10px; border: none; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; }
+    .btn-add { background: #4338ca; color: #fff; }
+    .btn-save { background: #0f172a; color: #fff; }
+    .btn-print { background: #0f766e; color: #fff; }
+    .btn-clear { background: #e2e8f0; color: #0f172a; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-cloud { background: #0284c7; color: #fff; }
+    .alert-box { display: none; margin: 10px 0; background: #fef3c7; border: 1px solid #f59e0b; color: #78350f; padding: 10px 12px; border-radius: 8px; font-size: 13px; }
+    .draft-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; padding: 8px 10px; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 8px; font-size: 12px; }
+    .draft-actions { display: flex; gap: 6px; }
+    .draft-actions button { margin: 0; padding: 6px 10px; width: auto; font-size: 12px; }
+    .hint { font-size: 12px; color: #475569; margin-top: 6px; }
+    .table-wrap { overflow-x: auto; margin-top: 10px; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 8px 6px; text-align: left; vertical-align: top; }
+    th { white-space: nowrap; background: #f1f5f9; }
+    .nowrap { white-space: nowrap; }
+    .act-btns { display: flex; gap: 4px; }
+    .act-btns button { margin: 0; padding: 5px 8px; width: auto; font-size: 12px; }
+    #lockScreen { max-width: 420px; margin: 40px auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); display: none; }
+    @media (max-width: 640px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } .card { padding: 12px; } }
+    @media print { .no-print, #lockScreen { display: none !important; } body { background: #fff; margin: 0; } .card { box-shadow: none; } table { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div id="lockScreen">
+    <h2 style="margin:0 0 6px; color:#312e81;">Orders Lock</h2>
+    <input id="pinInput" type="password" inputmode="numeric" maxlength="8" placeholder="Enter PIN" />
+    <button type="button" class="btn-add" onclick="submitPin()">Unlock</button>
+  </div>
+
+  <div class="card" id="appCard">
+    <div class="header">
+      <div style="font-size:11px;opacity:0.9;">FILE: Orders.html | PREFIX: ORD_ | SCHEMA v1</div>
+      <h1 contenteditable="true" id="shopName" oninput="saveAllState()"></h1>
+      <p contenteditable="true" id="shopUdyam" oninput="saveAllState()"></p>
+      <p contenteditable="true" id="shopAddr" oninput="saveAllState()"></p>
+    </div>
+
+    <div id="backupBanner" class="alert-box no-print">
+      <span id="backupBannerText">Auto backup due!</span>
+      <button type="button" class="btn-save" onclick="runBackup('AUTO', true)">Auto Save (.json)</button>
+    </div>
+
+    <div class="no-print panel">
+      <h3>New Order Entry</h3>
+      <div class="draft-bar">
+        <span id="draftStatus">Draft: Empty</span>
+        <div class="draft-actions">
+          <button type="button" class="btn-cloud" onclick="resumeDraft(true)">Resume Draft</button>
+          <button type="button" class="btn-clear" onclick="refreshForm()">Refresh Form</button>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div><label>Order Date</label><input id="ordDate" type="date" oninput="saveDraft()" onchange="saveDraft()" /></div>
+        <div><label>Expected Despatch</label><input id="ordDueDate" type="date" oninput="saveDraft()" onchange="saveDraft()" /></div>
+        <div><label>Status</label><select id="ordStatus" onchange="saveDraft()"><option value="Pending">Pending</option><option value="Packing">Packing</option><option value="Despatched">Despatched</option><option value="Delivered">Delivered</option></select></div>
+      </div>
+
+      <div class="grid-3">
+        <div><label>Party Name</label><input id="ordParty" placeholder="Customer / Dealer" oninput="saveDraft()" /></div>
+        <div><label>Phone (Optional)</label><input id="ordPhone" placeholder="Optional" oninput="saveDraft()" /></div>
+        <div><label>GSTIN (Ref Only)</label><input id="ordGstin" placeholder="Optional" oninput="saveDraft()" /></div>
+      </div>
+
+      <div class="grid-3">
+        <div><label>Estimate Amt</label><input id="ordEst" type="number" step="any" value="0" oninput="saveDraft()" /></div>
+        <div><label>Advance Amt</label><input id="ordAdv" type="number" step="any" value="0" oninput="saveDraft()" /></div>
+        <div><label>Courier / Vehicle Ref</label><input id="ordRef" placeholder="Optional" oninput="saveDraft()" /></div>
+      </div>
+
+      <label>Order Items / Remarks (Optional)</label>
+      <input id="ordNote" placeholder="Optional note" oninput="saveDraft()" />
+
+      <button type="button" class="btn-add" onclick="saveOrder()">Save Order</button>
+      <div class="grid-2">
+        <button type="button" class="btn-clear" onclick="refreshForm()">Refresh / Reset Form</button>
+        <button type="button" class="btn-print" onclick="window.print()">Print / Save PDF</button>
+      </div>
+    </div>
+
+    <div class="no-print panel">
+      <h3>Orders Register</h3>
+      <div class="grid-3">
+        <select id="filterStatus" onchange="renderOrders()"><option value="">All Status</option><option value="Pending">Pending</option><option value="Packing">Packing</option><option value="Despatched">Despatched</option><option value="Delivered">Delivered</option></select>
+        <input id="filterText" placeholder="Search party / ref / note" oninput="renderOrders()" />
+        <button type="button" class="btn-save" style="margin-top:0;" onclick="exportCSV()">Export CSV</button>
+      </div>
+      <div class="hint" id="ordSummary">Orders: 0 | Est: 0 | Adv: 0 | Bal: 0</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Dates</th><th>Party &amp; GSTIN</th><th>Items / Ref</th><th>Status</th><th>Est / Adv / Bal</th><th class="no-print">Actions</th></tr></thead>
+          <tbody id="ordBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="no-print panel">
+      <h3>Backup &amp; Security (ORD_MAN_ / ORD_AUTO_)</h3>
+      <label style="margin-top:0;">Auto Backup Schedule</label>
+      <select id="backupSchedule" onchange="saveSchedule()"><option value="off">Off</option><option value="weekly">Weekly (7 days)</option><option value="monthly">Monthly (30 days)</option></select>
+      <div class="grid-3">
+        <button type="button" class="btn-save" onclick="runBackup('MAN', false)">Manual Save (.json)</button>
+        <button type="button" class="btn-clear" onclick="document.getElementById('importFile').click()">Import .json</button>
+        <button type="button" class="btn-cloud" onclick="shareBackupFile()">Share Backup</button>
+      </div>
+      <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importBackup(event)" />
+      <div class="hint" id="lastBackupInfo">Last Backup: Never</div>
+      <div class="grid-2">
+        <button type="button" class="btn-save" onclick="enableOrSetPin()">Set / Lock PIN</button>
+        <button type="button" class="btn-danger" onclick="turnOffPin()">Turn Off PIN</button>
+      </div>
+      <label>Cloud / Drive Folder Link (Optional)</label>
+      <input id="cloudUrl" placeholder="https://drive.google.com/..." oninput="saveAllState()" />
+      <button type="button" class="btn-clear" onclick="openCloudLink()">Open Folder Link</button>
+    </div>
+  </div>
+
+  <script>
+    const NS = "blank_orders_v1", PROFILE_KEY = "app_blank_profile_v1";
+    let activePin = "", editingId = "";
+    let state = { schemaVersion: 1, header: { name: "", udyam: "", addr: "" }, orders: [], draft: null, schedule: "off", lastBackupAt: 0, cloudUrl: "" };
+    ordDate.value = new Date().toISOString().slice(0, 10);
+
+    function stampWithTime() { const d = new Date(), p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}`; }
+    function b64ToBytes(b64) { return Uint8Array.from(atob(b64), c => c.charCodeAt(0)); }
+    function bytesToB64(bytes) { return btoa(String.fromCharCode(...bytes)); }
+    async function deriveKey(pin, salt) { const enc = new TextEncoder(), base = await crypto.subtle.importKey("raw", enc.encode(pin), "PBKDF2", false, ["deriveKey"]); return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]); }
+    async function encryptPayload(obj, pin) { const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)); const key = await deriveKey(pin, salt); const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(obj))); return { enc: true, salt: bytesToB64(salt), iv: bytesToB64(iv), data: bytesToB64(new Uint8Array(ct)) }; }
+    async function decryptPayload(pkg, pin)
+    
