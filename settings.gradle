@@ -1,0 +1,2 @@
+rootProject.name = "BB Billing"
+include ':app'
