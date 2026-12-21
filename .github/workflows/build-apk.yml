@@ -18,15 +18,17 @@ jobs:
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
       - name: Setup Gradle 8.7 Wrapper
         run: |
+          rm -rf /tmp/gradle-8.7 /tmp/gradle.zip gradle-8.7
           if [ ! -f ./gradlew ]; then
-            curl -sSL -o gradle.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip
-            unzip -q gradle.zip
-            ./gradle-8.7/bin/gradle wrapper --gradle-version 8.7 --distribution-type bin
-            rm -rf gradle-8.7 gradle.zip
+            curl -fSL --retry 3 -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip
+            unzip -tq /tmp/gradle.zip
+            unzip -qo /tmp/gradle.zip -d /tmp
+            /tmp/gradle-8.7/bin/gradle wrapper --gradle-version 8.7 --distribution-type bin --no-daemon
+            rm -rf /tmp/gradle-8.7 /tmp/gradle.zip
           fi
           chmod +x ./gradlew
       - name: Build Debug APK
-        run: ./gradlew assembleDebug --stacktrace
+        run: ./gradlew assembleDebug --stacktrace --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: bb-billing-apk
