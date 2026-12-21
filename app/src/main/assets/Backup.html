@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Backup &amp; Summary Hub - Blank Template</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 12px; background: #f1f5f9; color: #0f172a; }
+    .card { max-width: 780px; margin: auto; background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    .header { background: #0f172a; color: #fff; padding: 14px; border-radius: 10px; margin-bottom: 12px; }
+    .header h1 { margin: 0 0 4px; font-size: 20px; }
+    .panel { margin-top: 12px; padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
+    .panel h3 { margin: 0 0 8px; font-size: 15px; }
+    label { display: block; font-size: 12px; font-weight: bold; margin-top: 10px; margin-bottom: 4px; }
+    input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; font-size: 14px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    button { margin-top: 8px; width: 100%; padding: 10px; border: none; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; }
+    .btn-save { background: #0f766e; color: #fff; }
+    .btn-cloud { background: #0284c7; color: #fff; }
+    .btn-clear { background: #e2e8f0; color: #0f172a; }
+    .draft-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; padding: 8px 10px; background: #ecfeff; border: 1px solid #bae6fd; border-radius: 8px; font-size: 12px; }
+    .draft-actions { display: flex; gap: 6px; }
+    .draft-actions button { margin: 0; padding: 6px 10px; width: auto; font-size: 12px; }
+    .stat { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
+    .stat:last-child { border-bottom: none; }
+    .profit { color: #166534; font-weight: bold; }
+    .loss { color: #991b1b; font-weight: bold; }
+    .hint { font-size: 12px; color: #475569; margin-top: 8px; }
+    @media (max-width: 600px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <div style="font-size:11px;opacity:0.9;">FILE: Backup.html | PREFIX: HUB_ | SCHEMA v1</div>
+      <h1 id="hubTitle">Backup &amp; Summary Hub</h1>
+      <p id="hubSub" style="margin:2px 0;font-size:13px;opacity:0.9;">Blank Template • Connect your folder links</p>
+    </div>
+
+    <div class="panel">
+      <h3>Cloud / Drive Folder Links</h3>
+      <div class="draft-bar">
+        <span id="hubDraftStatus">Draft: Empty</span>
+        <div class="draft-actions">
+          <button type="button" class="btn-cloud" onclick="resumeHubDraft(true)">Resume Draft</button>
+          <button type="button" class="btn-clear" onclick="refreshHubDraft()">Refresh Draft</button>
+        </div>
+      </div>
+
+      <label style="margin-top:0;">Root Folder Link</label>
+      <input id="rootUrl" oninput="saveHub(); saveHubDraft();" placeholder="https://drive.google.com/..." />
+      <label>Sales Sub-folder Link</label>
+      <input id="salesUrl" oninput="saveHub(); saveHubDraft();" placeholder="https://drive.google.com/..." />
+      <label>Purchase Sub-folder Link</label>
+      <input id="purUrl" oninput="saveHub(); saveHubDraft();" placeholder="https://drive.google.com/..." />
+      <label>Orders Sub-folder Link</label>
+      <input id="ordUrl" oninput="saveHub(); saveHubDraft();" placeholder="https://drive.google.com/..." />
+
+      <div class="grid-2">
+        <button type="button" class="btn-cloud" onclick="openLink('rootUrl')">Open Root</button>
+        <button type="button" class="btn-cloud" onclick="openLink('salesUrl')">Open Sales</button>
+        <button type="button" class="btn-cloud" onclick="openLink('purUrl')">Open Purchase</button>
+        <button type="button" class="btn-cloud" onclick="openLink('ordUrl')">Open Orders</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Summary Calculator (Unlocked .json Backups)</h3>
+      <div class="grid-3">
+        <div><label style="margin-top:0;">Sales JSON</label><input type="file" accept=".json" onchange="loadModuleJson('sales', event)" /><div class="hint" id="salStatus">Not loaded</div></div>
+        <div><label style="margin-top:0;">Purchase JSON</label><input type="file" accept=".json" onchange="loadModuleJson('purchase', event)" /><div class="hint" id="purStatus">Not loaded</div></div>
+        <div><label style="margin-top:0;">Orders JSON</label><input type="file" accept=".json" onchange="loadModuleJson('orders', event)" /><div class="hint" id="ordStatus">Not loaded</div></div>
+      </div>
+
+      <div class="grid-3">
+        <div><label>Opening Stock</label><input id="opStock" type="number" step="any" value="0" oninput="calcSummary(); saveHubDraft();" /></div>
+        <div><label>Closing Stock</label><input id="clStock" type="number" step="any" value="0" oninput="calcSummary(); saveHubDraft();" /></div>
+        <div><label>Other Expenses</label><input id="otherExp" type="number" step="any" value="0" oninput="calcSummary(); saveHubDraft();" /></div>
+      </div>
+
+      <div style="margin-top:12px;background:#fff;padding:10px;border-radius:8px;border:1px solid #e2e8f0;">
+        <div class="stat"><span>Turnover (Total Sales)</span><strong id="sumSale">0.00</strong></div>
+        <div class="stat"><span>Total Purchase (with Bhada)</span><strong id="sumPur">0.00</strong></div>
+        <div class="stat"><span>Gross Diff (Sale − Purchase)</span><strong id="sumGross">0.00</strong></div>
+        <div class="stat"><span>Approx. Net Profit / Loss</span><strong id="sumNet">0.00</strong></div>
+        <div class="stat"><span>Orders Pipeline (Est / Adv / Bal)</span><strong id="sumOrd">0 / 0 / 0</strong></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="grid-2">
+        <button type="button" class="btn-save" onclick="exportHub('MAN')">Manual Save Hub (.json)</button>
+        <button type="button" class="btn-clear" onclick="exportHub('AUTO')">Auto Tag Save (.json)</button>
+      </div>
+      <div class="hint" id="hubInfo">Last Hub Backup: Never</div>
+    </div>
+  </div>
+
+  <script>
+    const NS = "blank_hub_v1", DRAFT_NS = "blank_hub_draft_v1", PROFILE_KEY = "app_blank_profile_v1";
+    let hub = { schemaVersion: 1, rootUrl: "", salesUrl: "", purUrl: "", ordUrl: "", lastBackupAt: 0 };
+    let loaded = { sales: null, purchase: null, orders: null };
+
+    function applyProfileToHub() {
+      try {
+        const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || "null");
+        if (p && p.name) hubTitle.innerText = `${p.name} - Backup Hub`;
+        if (p && (p.reg || p.addr)) hubSub.innerText = [p.reg, p.addr].filter(Boolean).join(" | ");
+        if (p && p.drive && !hub.rootUrl) hub.rootUrl = p.drive;
+      } catch {}
+    }
+    function loadHub() {
+      try { hub = { ...hub, ...JSON.parse(localStorage.getItem(NS) || "{}") }; } catch {}
+      applyProfileToHub();
+      rootUrl.value = hub.rootUrl || ""; salesUrl.value = hub.salesUrl || ""; purUrl.value = hub.purUrl || ""; ordUrl.value = hub.ordUrl || "";
+      hubInfo.innerText = "Last Hub Backup: " + (hub.lastBackupAt ? new Date(hub.lastBackupAt).toLocaleString() : "Never");
+    }
+    function saveHub() {
+      hub = { ...hub, schemaVersion: 1, rootUrl: rootUrl.value.trim(), salesUrl: salesUrl.value.trim(), purUrl: purUrl.value.trim(), ordUrl: ordUrl.value.trim() };
+      localStorage.setItem(NS, JSON.stringify(hub));
+    }
+    function saveHubDraft() {
+      const d = { rootUrl: rootUrl.value.trim(), salesUrl: salesUrl.value.trim(), purUrl: purUrl.value.trim(), ordUrl: ordUrl.value.trim(), opStock: opStock.value, clStock: clStock.value, otherExp: otherExp.value, savedAt: Date.now() };
+      localStorage.setItem(DRAFT_NS, JSON.stringify(d));
+      hubDraftStatus.innerText = `Draft saved: ${new Date(d.savedAt).toLocaleTimeString()}`;
+    }
+    function resumeHubDraft(showMsg) {
+      try {
+        const d = JSON.parse(localStorage.getItem(DRAFT_NS) || "null");
+        if (!d) { if (showMsg) alert("No draft."); return; }
+        rootUrl.value = d.rootUrl || ""; salesUrl.value = d.salesUrl || ""; purUrl.value = d.purUrl || ""; ordUrl.value = d.ordUrl || "";
+        opStock.value = d.opStock ?? 0; clStock.value = d.clStock ?? 0; otherExp.value = d.otherExp ?? 0;
+        saveHub(); calcSummary(); hubDraftStatus.innerText = `Draft resumed: ${new Date(d.savedAt).toLocaleTimeString()}`;
+        if (showMsg) alert("Draft resumed!");
+      } catch {}
+    }
+    function refreshHubDraft() { localStorage.removeItem(DRAFT_NS); opStock.value = 0; clStock.value = 0; otherExp.value = 0; calcSummary(); hubDraftStatus.innerText = "Draft: Empty"; }
+    function openLink(id) { const u = document.getElementById(id).value.trim();
+    
