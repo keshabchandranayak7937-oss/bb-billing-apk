@@ -11,7 +11,7 @@
     h2 { margin: 0 0 12px; font-size: 19px; color: #0f172a; }
     .row { display: flex; gap: 8px; margin-bottom: 10px; }
     label { display: block; font-size: 12px; color: #475569; margin-bottom: 4px; font-weight: 600; }
-    input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+    input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
     .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
     .tab { flex: 1; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; font-weight: 700; cursor: pointer; }
     .tab.active { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
@@ -74,12 +74,12 @@
       </div>
     </div>
 
-    <div class="gps-box" id="gpsBox">
-      GPS: Fetching...
+    <div class="gps-box">
+      <span id="gpsText">GPS: Fetching...</span>
       <button type="button" onclick="getGPS()" style="margin-left:8px;padding:4px 8px;border:0;border-radius:6px;background:#1d4ed8;color:#fff;cursor:pointer;">Refresh GPS</button>
     </div>
 
-    <button type="button" class="btn btn-primary" onclick="saveRecord()">Save & Sync</button>
+    <button type="button" class="btn btn-primary" onclick="saveRecord()">Save &amp; Sync</button>
     <button type="button" class="btn btn-sec" onclick="syncQueue()">Sync Pending Queue (<span id="qCount">0</span>)</button>
 
     <div id="statusMsg"></div>
@@ -94,10 +94,213 @@
     const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxDebCWjXAcVrLglELAtYMz5mitoiYgetRkW7YMwkOLsWLdZ1Bg3VLTAjD2RxHYtgDUQw/exec';
     const SECRET_TOKEN = 'BB_SYNC_2026';
 
+    const memStore = {};
+    function storeGet(k, def) {
+      try { const v = localStorage.getItem(k); return v !== null ? v : def; }
+      catch { return k in memStore ? memStore[k] : def; }
+    }
+    function storeSet(k, v) {
+      memStore[k] = v;
+      try { localStorage.setItem(k, v); } catch {}
+    }
+
+    window.onerror = function(msg, url, line) {
+      showStatus('JS Error: ' + msg + ' (Line ' + line + ')', false);
+    };
+
     let currentType = 'ORDER';
     let gpsData = { lat: '', lng: '', accuracy_m: '' };
 
     function getDeviceId() {
-      let id = localStorage.getItem('bb_device_id');
+      let id = storeGet('bb_device_id', '');
       if (!id) {
-        id = 'DEV-' + Math.random
+        id = 'DEV-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+        storeSet('bb_device_id', id);
+      }
+      return id;
+    }
+
+    function setType(t) {
+      currentType = t;
+      document.getElementById('tabOrder').classList.toggle('active', t === 'ORDER');
+      document.getElementById('tabSale').classList.toggle('active', t === 'SALE');
+    }
+
+    function addItem(name, qty, rate) {
+      name = name || '';
+      qty = qty || 1;
+      rate = rate || 0;
+      const div = document.createElement('div');
+      div.className = 'item-row';
+      div.innerHTML =
+        '<input class="i-name" placeholder="Item" value="' + name + '" oninput="calcTotal()" />' +
+        '<input class="i-qty" type="number" min="1" value="' + qty + '" oninput="calcTotal()" />' +
+        '<input class="i-rate" type="number" min="0" step="0.01" value="' + rate + '" oninput="calcTotal()" />' +
+        '<button type="button" onclick="this.parentElement.remove();calcTotal();">X</button>';
+      document.getElementById('itemsWrap').appendChild(div);
+      calcTotal();
+    }
+
+    function getItems() {
+      return Array.from(document.querySelectorAll('.item-row')).map(function(r) {
+        const name = r.querySelector('.i-name').value.trim();
+        const qty = Number(r.querySelector('.i-qty').value || 0);
+        const rate = Number(r.querySelector('.i-rate').value || 0);
+        return { name: name, qty: qty, rate: rate, amount: qty * rate };
+      }).filter(function(x) { return x.name || x.amount > 0; });
+    }
+
+    function calcTotal() {
+      const sum = getItems().reduce(function(a, b) { return a + b.amount; }, 0);
+      document.getElementById('totalAmt').value = sum.toFixed(2);
+    }
+
+    function getGPS() {
+      const el = document.getElementById('gpsText');
+      if (!navigator.geolocation) {
+        el.textContent = 'GPS: Not supported';
+        return;
+      }
+      el.textContent = 'GPS: Locating...';
+      navigator.geolocation.getCurrentPosition(
+        function(pos) {
+          gpsData = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy_m: Math.round(pos.coords.accuracy)
+          };
+          el.textContent = 'GPS: ' + gpsData.lat.toFixed(5) + ', ' + gpsData.lng.toFixed(5) + ' (±' + gpsData.accuracy_m + 'm)';
+        },
+        function(err) {
+          el.textContent = 'GPS: ' + (err.message || 'Unavailable');
+        },
+        { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }
+      );
+    }
+
+    function loadQueue() { try { return JSON.parse(storeGet('bb_queue', '[]')); } catch { return []; } }
+    function saveQueue(q) {
+      storeSet('bb_queue', JSON.stringify(q));
+      document.getElementById('qCount').textContent = q.length;
+    }
+
+    function loadHistory() { try { return JSON.parse(storeGet('bb_history', '[]')); } catch { return []; } }
+    function saveHistory(h) { storeSet('bb_history', JSON.stringify(h.slice(0, 20))); renderHistory(); }
+
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      const h = loadHistory();
+      if (!h.length) { list.innerHTML = '<div style="color:#64748b;font-size:13px;">No records yet</div>'; return; }
+      list.innerHTML = h.map(function(x) {
+        return '<div class="hist-item">' +
+          '<span class="badge">' + x.type + '</span> <b>' + (x.party_name || 'N/A') + '</b> — ₹' + Number(x.total_amt || 0).toFixed(2) +
+          ' <span class="badge">' + (x.synced ? 'SYNCED' : 'QUEUED') + '</span><br/>' +
+          '<small style="color:#64748b">' + x.record_id + ' | ' + x.created_at + '</small>' +
+          '</div>';
+      }).join('');
+    }
+
+    function showStatus(msg, ok) {
+      if (ok === undefined) ok = true;
+      const el = document.getElementById('statusMsg');
+      el.className = 'status ' + (ok ? 'ok' : 'err');
+      el.textContent = msg;
+    }
+
+    async function postRecord(payload) {
+      const res = await fetch(WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    async function saveRecord() {
+      const salesman_name = document.getElementById('salesmanName').value.trim();
+      const party_name = document.getElementById('partyName').value.trim();
+      if (!party_name) return showStatus('Party / Shop Name ଆବଶ୍ୟକ।', false);
+
+      storeSet('bb_salesman_name', salesman_name);
+
+      const record = {
+        token: SECRET_TOKEN,
+        record_id: 'BB-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
+        type: currentType,
+        salesman_name: salesman_name,
+        device_id: getDeviceId(),
+        party_name: party_name,
+        phone: document.getElementById('phone').value.trim(),
+        items: getItems(),
+        total_amt: Number(document.getElementById('totalAmt').value || 0),
+        advance_amt: Number(document.getElementById('advanceAmt').value || 0),
+        lat: gpsData.lat,
+        lng: gpsData.lng,
+        accuracy_m: gpsData.accuracy_m,
+        created_at: new Date().toISOString()
+      };
+
+      const history = loadHistory();
+      history.unshift(Object.assign({}, record, { synced: false }));
+      saveHistory(history);
+
+      try {
+        const out = await postRecord(record);
+        if (out && out.ok) {
+          history[0].synced = true;
+          saveHistory(history);
+          showStatus('Synced! ID: ' + record.record_id);
+          resetForm();
+        } else {
+          throw new Error((out && out.error) || 'Sync failed');
+        }
+      } catch (e) {
+        const q = loadQueue();
+        q.push(record);
+        saveQueue(q);
+        showStatus('Offline/Error — Queue ରେ save ହେଲା: ' + e.message, false);
+      }
+    }
+
+    async function syncQueue() {
+      const q = loadQueue();
+      if (!q.length) return showStatus('Queue ଖାଲି ଅଛି।');
+      const remaining = [];
+      let done = 0;
+
+      for (const rec of q) {
+        try {
+          const out = await postRecord(rec);
+          if (out && out.ok) {
+            done++;
+            const h = loadHistory().map(function(x) {
+              return x.record_id === rec.record_id ? Object.assign({}, x, { synced: true }) : x;
+            });
+            saveHistory(h);
+          } else remaining.push(rec);
+        } catch {
+          remaining.push(rec);
+        }
+      }
+      saveQueue(remaining);
+      showStatus('Synced: ' + done + ', Remaining: ' + remaining.length);
+    }
+
+    function resetForm() {
+      document.getElementById('partyName').value = '';
+      document.getElementById('phone').value = '';
+      document.getElementById('advanceAmt').value = '0';
+      document.getElementById('itemsWrap').innerHTML = '';
+      addItem();
+    }
+
+    document.getElementById('deviceId').value = getDeviceId();
+    document.getElementById('salesmanName').value = storeGet('bb_salesman_name', '');
+    saveQueue(loadQueue());
+    renderHistory();
+    addItem();
+    getGPS();
+    window.addEventListener('online', syncQueue);
+  </script>
+</body>
+</html>
